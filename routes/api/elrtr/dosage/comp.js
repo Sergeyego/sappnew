@@ -59,7 +59,7 @@ module.exports = function (app) {
                 id: { "width": -1 },
                 nam: { "width": 230 },
                 part: { "width": 70 },
-                dat: { "width": 80 },
+                dat: { "width": 85 },
                 finish: { "width": 50 },
                 post: { "width": 170 },
                 kvo: { "width": 70 }

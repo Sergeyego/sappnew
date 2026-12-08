@@ -65,18 +65,8 @@ module.exports = function (app) {
     // GET: Рецепты и дозирование
     // ==========================================
 
-    app.get("/elrtr/dosage/recipes", async (req, res) => {
-        try {
-            const data = await db.any(
-                "select id as id, nam as nam from rcp_nam where lev = 1 order by nam"
-            );
-            sendXml(res, data);
-        } catch (error) {
-            sendError(res, error);
-        }
-    });
 
-    app.get("/elrtr/dosage/recipes/:id", async (req, res) => {
+    /*app.get("/elrtr/dosage/recipes/:id", async (req, res) => {
         try {
             const id = toInt(req.params.id, 'id');
             const data = await db.any(
@@ -94,9 +84,9 @@ module.exports = function (app) {
         } catch (error) {
             sendError(res, error);
         }
-    });
+    });*/
 
-    app.get("/elrtr/dosage/recipes/:cex/:id/:mas", async (req, res) => {
+    /*app.get("/elrtr/dosage/recipes/:cex/:id/:mas", async (req, res) => {
         try {
             const id_rcp = toInt(req.params.id, 'id');
             const id_cex = toInt(req.params.cex, 'cex');
@@ -114,7 +104,7 @@ module.exports = function (app) {
         } catch (error) {
             sendError(res, error);
         }
-    });
+    });*/
 
     // ==========================================
     // POST: Создание дозирования

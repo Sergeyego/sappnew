@@ -2,6 +2,10 @@ const db = require('../../../../postgres.js');
 const autorest = require('../../../../autorest/autorest.js');
 const bodyParser = require('body-parser');
 
+const pad2 = (n) => String(n).padStart(2, '0');
+const fmtDate = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const fmtTime = (d) => `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+
 module.exports = function (app) {
 
     app.get("/elrtr/dosage/list/:dbeg/:dend", async (req, res) => {
@@ -21,7 +25,7 @@ module.exports = function (app) {
                 tm: { "width": 60 },
                 rcp: { "width": 190 },
                 kvo: { "width": 70 },
-                stat: { "width": 100 },
+                stat: { "width": 105 },
                 parti: { "width": 70 },
                 id_st: { "width": -1 }
             };
@@ -98,6 +102,62 @@ module.exports = function (app) {
 
         } catch (error) {
             console.error("Ошибка при обновлении партии дозировки:", error);
+            res.status(500).type('text/plain').send(error.message);
+        }
+    });
+
+    app.get("/elrtr/dosage/recipes", async (req, res) => {
+        try {
+            const header = ["id", "Наименование"];
+            const param = {
+                id: { "width": -1 }
+            };
+            const data = await autorest.getRoData("Рецептуры","select id as id, nam as nam from rcp_nam where lev = 1 order by nam",[],header,1,param);
+            res.json(data);
+        } catch (error) {
+            res.status(500).type('text/plain').send(error.message);
+        }
+    });
+
+    app.get("/elrtr/dosage/recipes/:id", async (req, res) => {
+        try {
+            const id = Number(req.params.id);
+            const header = ["Компонент", "Кол-во, %"];
+            const param = {
+                nam: { "width": 220 },
+                kvo: { "width": 80 }
+            };
+            const query = `select m.nam as nam, rc.kvo as kvo
+                 from rcp_cont rc
+                 inner join matr m on rc.id_matr = m.id
+                 where rc.id_rcp = $1 and rc.hidden = 0 and m.cod <> 'g'
+                 order by nam`;
+            const data = await autorest.getRoData("Состав",query,[id],header,1,param);
+            res.json(data);
+        } catch (error) {
+            res.status(500).type('text/plain').send(error.message);
+        }
+    });
+
+    app.get("/elrtr/dosage/recipes/:cex/:id/:mas", async (req, res) => {
+        try {
+            const id_rcp = Number(req.params.id);
+            const id_cex = Number(req.params.cex);
+            const mas    = Number(req.params.mas);
+            const date   = new Date();
+            const dtm    = fmtDate(date) + ' ' + fmtTime(date);
+
+            const query = `select nam as nam, nbunk as nbunk, parti as parti, kvo as kvo,
+                id_bunk as id_bunk, id_matr as id_matr
+                from calc_doz($1, $2, $3, $4)`;
+            const header = ["Компонент", "Бункерр", "Партия", "Кол-во, кг", "id_bunk", "id_matr"];
+            const param = {
+                id_bunk: { "width": -1 },
+                id_matr: { "width": -1 }
+            };
+            const data = await autorest.getRoData("Состав",query,[mas, dtm, id_rcp, id_cex],header,2,param);
+            res.json(data);
+        } catch (error) {
             res.status(500).type('text/plain').send(error.message);
         }
     });
