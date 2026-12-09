@@ -61,6 +61,23 @@ module.exports = function (app) {
         return date;
     };
 
+    // Статусы дозировки. Порядок намеренно не по возрастанию id —
+    // 1 (Отдозирована) финальный, поэтому ниже он последним по смыслу.
+    const DOSAGE_STATUS = {
+        0: 'Новая',
+        2: 'Подготовлена',
+        3: 'Дозирование',
+        1: 'Отдозирована'
+    };
+
+    // Разрешённые переходы: 0→1, 0→2, 2→1, 2→3, 3→1
+    const DOSAGE_TRANSITIONS = {
+        0: [1, 2],
+        2: [1, 3],
+        3: [1]
+        // 1 — терминальный, переходов нет
+    };
+
     // ==========================================
     // GET: Рецепты и дозирование
     // ==========================================
@@ -110,7 +127,7 @@ module.exports = function (app) {
     // POST: Создание дозирования
     // ==========================================
 
-    app.post("/elrtr/dosage/recipes/:cex/:id/:mas", xmlTextParser, async (req, res) => {
+    /*app.post("/elrtr/dosage/recipes/:cex/:id/:mas", xmlTextParser, async (req, res) => {
         try {
             const id_rcp = toInt(req.params.id, 'id');
             const id_cex = toInt(req.params.cex, 'cex');
@@ -164,7 +181,7 @@ module.exports = function (app) {
         } catch (error) {
             sendError(res, error);
         }
-    });
+    });*/
 
     // ==========================================
     // POST: Обновление факта и результата
@@ -172,11 +189,11 @@ module.exports = function (app) {
 
     app.post("/elrtr/dosage/dosage/:iddos/:idcomp/:idbunk", xmlTextParser, async (req, res) => {
         try {
-            const iddos   = toInt(req.params.iddos,  'iddos');
-            const idcomp  = toInt(req.params.idcomp, 'idcomp');
-            const idbunk  = toInt(req.params.idbunk, 'idbunk');
+            const iddos = toInt(req.params.iddos, 'iddos');
+            const idcomp = toInt(req.params.idcomp, 'idcomp');
+            const idbunk = toInt(req.params.idbunk, 'idbunk');
 
-            const body    = xmlParser.parse(req.body || '')?.root || {};
+            const body = xmlParser.parse(req.body || '')?.root || {};
             const kvofact = toNum(body.kvofact, 'kvofact');
 
             const data = await db.tx(async (t) => {
@@ -197,17 +214,65 @@ module.exports = function (app) {
 
     app.post("/elrtr/dosage/result/:iddos", xmlTextParser, async (req, res) => {
         try {
-            const iddos  = toInt(req.params.iddos, 'iddos');
-            const body   = xmlParser.parse(req.body || '')?.root || {};
-            const result = toInt(body.result, 'result');
+            const iddos = toInt(req.params.iddos, 'iddos');
+            if (iddos === null) {
+                const e = new Error("Не указан iddos");
+                e.status = 400;
+                throw e;
+            }
+
+            const body = xmlParser.parse(req.body || '')?.root || {};
+            const newResult = toInt(body.result, 'result');
+            if (newResult === null) {
+                const e = new Error("Не указан result");
+                e.status = 400;
+                throw e;
+            }
+
+            if (!(newResult in DOSAGE_STATUS)) {
+                const e = new Error(
+                    `Недопустимое значение result: ${newResult}. ` +
+                    `Допустимые: ${Object.keys(DOSAGE_STATUS).join(', ')}`);
+                e.status = 400;
+                throw e;
+            }
 
             const data = await db.tx(async (t) => {
                 if (autorest?.setSqlContext) await autorest.setSqlContext(t, req);
-                return await t.any(
-                    `update dosage set result = $1
-                     where id = $2
-                     returning id, result`,
-                    [result, iddos]
+
+                const row = await t.oneOrNone(
+                    `select id, "result" from dosage where id = $1 for update`,
+                    [iddos]
+                );
+                if (!row) {
+                    const e = new Error("Дозировка не найдена");
+                    e.status = 404;
+                    throw e;
+                }
+
+                // null трактуем как 0 (новая — статус ещё не проставлен)
+                const cur = (row.result === null) ? 0 : row.result;
+                const allowed = DOSAGE_TRANSITIONS[cur] || [];
+
+                if (!allowed.includes(newResult)) {
+                    const curName = DOSAGE_STATUS[cur] || `неизвестный (${cur})`;
+                    const newName = DOSAGE_STATUS[newResult];
+                    const allowedNames = allowed.length
+                        ? allowed.map(s => `${DOSAGE_STATUS[s]} (${s})`).join(', ')
+                        : 'нет';
+
+                    const e = new Error(
+                        `Недопустимый переход статуса: ` +
+                        `«${curName}» (${cur}) → «${newName}» (${newResult}). ` +
+                        `Допустимые из текущего: ${allowedNames}`);
+                    e.status = 409;
+                    throw e;
+                }
+
+                return await t.one(
+                    `update dosage set result = $1 where id = $2
+                 returning id, "result"`,
+                    [newResult, iddos]
                 );
             });
 
