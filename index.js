@@ -192,6 +192,7 @@ require('./routes/api/elrtr/dosage/rcp.js')(router);
 require('./routes/api/elrtr/dosage/s3.js')(router);
 require('./routes/api/elrtr/dosage/comp.js')(router);
 require('./routes/api/elrtr/dosage/dosage.js')(router);
+require('./routes/api/elrtr/dosage/report.js')(router);
 require('./routes/api/elrtr/parti/parti.js')(router);
 require('./routes/api/elrtr/lab/lab.js')(router);
 require('./routes/api/elrtr/report/report.js')(router);
