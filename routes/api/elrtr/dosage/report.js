@@ -18,7 +18,6 @@ const DIM_COLS = `
 
 const DIM_JOINS = `
     LEFT JOIN matr m         ON m.id  = x.id_matr AND x.id_dim  = -1
-    LEFT JOIN matr m2        ON m2.id = x.id_matr
     LEFT JOIN provol p       ON p.id  = x.id_matr AND x.id_dim <> -1
     LEFT JOIN diam d2        ON d2.id = x.id_dim  AND x.id_dim <> -1
     INNER JOIN parti p2      ON p2.id = x.id_part
@@ -33,48 +32,48 @@ const DIM_JOINS = `
 const PACK_META = {
     part: {
         title: 'Расход компонентов по партиям',
-        header: ["Партия","Марка","Ф","Вариант","Группа","Компонент","Парт.комп.",
-                 "Упаков.","В брак","Дроб.руб.","Безв.пот.","Возв.пот.","Шихт.брак","Возврат"],
-        cols: ['parti','marka','diam','var','grp','comp','comp_part'],
-        meas: ['prod','brk','loss_drb','loss_prs','prs','dry','real_return'],
+        header: ["Партия", "Марка", "Ф", "Вариант", "Группа", "Компонент", "Парт.комп.",
+            "Упаков.", "В брак", "Дроб.руб.", "Безв.пот.", "Возв.пот.", "Шихт.брак", "Возврат"],
+        cols: ['parti', 'marka', 'diam', 'var', 'grp', 'comp', 'comp_part'],
+        meas: ['prod', 'brk', 'loss_drb', 'loss_prs', 'prs', 'dry', 'real_return'],
         dec: 2, agg: false,
         orderBy: 'e.cod, e.comp, e.parti, e.marka, e.diam, e.var'
     },
     mark: {
         title: 'Расход компонентов по маркам',
-        header: ["Марка","Ф","Вариант","Группа","Компонент","Парт.комп.",
-                 "Упаков.","В брак","Дроб.руб.","Безв.пот.","Возв.пот.","Шихт.брак","Возврат"],
-        cols: ['marka','diam','var','grp','comp','comp_part'],
-        meas: ['prod','brk','loss_drb','loss_prs','prs','dry','real_return'],
+        header: ["Марка", "Ф", "Вариант", "Группа", "Компонент", "Парт.комп.",
+            "Упаков.", "В брак", "Дроб.руб.", "Безв.пот.", "Возв.пот.", "Шихт.брак", "Возврат"],
+        cols: ['marka', 'diam', 'var', 'grp', 'comp', 'comp_part'],
+        meas: ['prod', 'brk', 'loss_drb', 'loss_prs', 'prs', 'dry', 'real_return'],
         dec: 2, agg: true,
         groupByExtra: ['cod'],
         orderBy: 'e.cod, e.comp, e.marka, e.diam, e.var, e.grp, e.comp_part'
     },
     group: {
         title: 'Расход компонентов по группам',
-        header: ["Группа","Компонент","Парт.комп.",
-                 "Упаков.","В брак","Дроб.руб.","Безв.пот.","Возв.пот.","Шихт.брак","Возврат"],
-        cols: ['grp','comp','comp_part'],
-        meas: ['prod','brk','loss_drb','loss_prs','prs','dry','real_return'],
+        header: ["Группа", "Компонент", "Парт.комп.",
+            "Упаков.", "В брак", "Дроб.руб.", "Безв.пот.", "Возв.пот.", "Шихт.брак", "Возврат"],
+        cols: ['grp', 'comp', 'comp_part'],
+        meas: ['prod', 'brk', 'loss_drb', 'loss_prs', 'prs', 'dry', 'real_return'],
         dec: 2, agg: true,
         groupByExtra: ['cod'],
         orderBy: 'e.cod, e.comp, e.comp_part, e.grp'
     },
     partcomp: {
         title: 'Расход компонентов по партиям компонентов',
-        header: ["Компонент","Парт.комп.",
-                 "Упаков.","В брак","Дроб.руб.","Безв.пот.","Возв.пот.","Шихт.брак","Возврат"],
-        cols: ['comp','comp_part'],
-        meas: ['prod','brk','loss_drb','loss_prs','prs','dry','real_return'],
+        header: ["Компонент", "Парт.комп.",
+            "Упаков.", "В брак", "Дроб.руб.", "Безв.пот.", "Возв.пот.", "Шихт.брак", "Возврат"],
+        cols: ['comp', 'comp_part'],
+        meas: ['prod', 'brk', 'loss_drb', 'loss_prs', 'prs', 'dry', 'real_return'],
         dec: 2, agg: true,
         groupByExtra: ['cod'],
         orderBy: 'e.cod, e.comp, e.comp_part'
     },
     comp: {
         title: 'Расход компонентов по компонентам',
-        header: ["Компонент","Упаков.","В брак","Дроб.руб.","Безв.пот.","Возв.пот.","Шихт.брак","Возврат"],
+        header: ["Компонент", "Упаков.", "В брак", "Дроб.руб.", "Безв.пот.", "Возв.пот.", "Шихт.брак", "Возврат"],
         cols: ['comp'],
-        meas: ['prod','brk','loss_drb','loss_prs','prs','dry','real_return'],
+        meas: ['prod', 'brk', 'loss_drb', 'loss_prs', 'prs', 'dry', 'real_return'],
         dec: 2, agg: true,
         groupByExtra: ['cod'],
         orderBy: 'e.cod, e.comp'
@@ -84,40 +83,42 @@ const PACK_META = {
 const REC_META = {
     part: {
         title: 'Отходы шихты по партиям',
-        header: ["Партия","Марка","Ф","Вл. отходы","Сух. отходы"],
-        cols: ['parti','marka','diam'],
-        meas: ['wtsh','drsh'],   // ← было ['drsh','wtsh']
-        dec: 2, agg: true
+        header: ["Партия", "Марка", "Ф", "Вл. отходы", "Сух. отходы"],
+        cols: ['parti', 'marka', 'diam'],
+        meas: ['wtsh', 'drsh'],
+        dec: 2, agg: true,
+        orderBy: 'e.marka, e.diam, e.parti'
     },
     mark: {
         title: 'Отходы шихты',
-        header: ["Марка","Ф","Вл. отходы","Сух. отходы"],
-        cols: ['marka','diam'],
-        meas: ['wtsh','drsh'],   // ← было ['drsh','wtsh']
-        dec: 2, agg: true
+        header: ["Марка", "Ф", "Вл. отходы", "Сух. отходы"],
+        cols: ['marka', 'diam'],
+        meas: ['wtsh', 'drsh'],
+        dec: 2, agg: true,
+        orderBy: 'e.marka, e.diam'
     }
 };
 
 const DIFF_META = {
     part: {
         title: 'Сравнение опрессовки и упаковки по партиям',
-        header: ["Партия","Марка","Ф","Вариант",
-                 "Шихта упак.","Шихта прес.","Ж.ст. упак.","Ж.ст. прес.",
-                 "Пров. упак.","Пров. прес.","Элект. упак.","Элект. прес."],
-        cols: ['parti','marka','diam','var'],
-        meas: ['shcht_pack','shcht_fact','glass_pack','glass_fact',
-               'prov_pack','prov_fact','els_pack','els_fact'],
+        header: ["Партия", "Марка", "Ф", "Вариант",
+            "Шихта упак.", "Шихта прес.", "Ж.ст. упак.", "Ж.ст. прес.",
+            "Пров. упак.", "Пров. прес.", "Элект. упак.", "Элект. прес."],
+        cols: ['parti', 'marka', 'diam', 'var'],
+        meas: ['shcht_pack', 'shcht_fact', 'glass_pack', 'glass_fact',
+            'prov_pack', 'prov_fact', 'els_pack', 'els_fact'],
         dec: 2, agg: false,
         orderBy: 'e.parti'
     },
     mark: {
         title: 'Сравнение опрессовки и упаковки по маркам',
-        header: ["Марка","Ф","Вариант",
-                 "Шихта упак.","Шихта прес.","Ж.ст. упак.","Ж.ст. прес.",
-                 "Пров. упак.","Пров. прес.","Элект. упак.","Элект. прес."],
-        cols: ['marka','diam','var'],
-        meas: ['shcht_pack','shcht_fact','glass_pack','glass_fact',
-               'prov_pack','prov_fact','els_pack','els_fact'],
+        header: ["Марка", "Ф", "Вариант",
+            "Шихта упак.", "Шихта прес.", "Ж.ст. упак.", "Ж.ст. прес.",
+            "Пров. упак.", "Пров. прес.", "Элект. упак.", "Элект. прес."],
+        cols: ['marka', 'diam', 'var'],
+        meas: ['shcht_pack', 'shcht_fact', 'glass_pack', 'glass_fact',
+            'prov_pack', 'prov_fact', 'els_pack', 'els_fact'],
         dec: 2, agg: true,
         orderBy: 'e.marka, e.diam, e.var'
     }
@@ -143,14 +144,14 @@ function validateParams(body) {
             throw e;
         }
         const k = {
-            k_prod:  Number(it.k_prod)  || 0,
+            k_prod: Number(it.k_prod) || 0,
             k_break: Number(it.k_break) || 0,
-            k_wast:  Number(it.k_wast)  || 0,
-            k_garb:  Number(it.k_garb)  || 0,
-            k_dry:   Number(it.k_dry)   || 0
+            k_wast: Number(it.k_wast) || 0,
+            k_garb: Number(it.k_garb) || 0,
+            k_dry: Number(it.k_dry) || 0
         };
         const any = Object.values(k).some(v => v !== 0);
-        if (!any) continue;   // пустая партия — пропускаем
+        if (!any) continue; // пустая партия — пропускаем
         cleaned.push({ id_prt: Number(it.id_prt), ...k });
     }
     if (!cleaned.length) {
@@ -171,10 +172,10 @@ function buildPackBlock(name, cfg, source) {
         : cfg.meas.map(m => `e.${m}`).join(', ');
     const groupBy = cfg.agg
         ? `GROUP BY ${[...cfg.cols, ...(cfg.groupByExtra || [])]
-                .map(c => `e.${c}`).join(', ')}`
+            .map(c => `e.${c}`).join(', ')}`
         : '';
     return `
-        SELECT 'pack_${name}'::text AS variant,    -- ← БЫЛО '${name}'
+        SELECT 'pack_${name}'::text AS variant,
                COALESCE(jsonb_agg(row_to_json(t)), '[]'::jsonb) AS data
         FROM (
             SELECT ${colsSel}, ${measSel}
@@ -189,7 +190,7 @@ function buildRecBlock(name, cfg) {
     const colsSel = cfg.cols.map(c => `e.${c}`).join(', ');
     const measSel = cfg.meas.map(m => `SUM(e.${m})::real AS ${m}`).join(', ');
     const groupBy = `GROUP BY ${cfg.cols.map(c => `e.${c}`).join(', ')}`;
-    const orderBy = cfg.cols.map(c => `e.${c}`).join(', ');
+    const orderBy = cfg.orderBy || cfg.cols.map(c => `e.${c}`).join(', ');
     return `
         SELECT 'rec_${name}'::text AS variant,
                COALESCE(jsonb_agg(row_to_json(t)), '[]'::jsonb) AS data
@@ -241,12 +242,12 @@ function buildAllQuery() {
             ${DIM_JOINS}
         ),
         pack_dr AS MATERIALIZED (
-            SELECT id_part, SUM(prs) AS drsh
+            SELECT id_part, COALESCE(SUM(prs), 0) AS drsh
             FROM pack_raw
             GROUP BY id_part
         ),
         pack_wt AS (
-            SELECT id_part, SUM(loss) AS wtsh
+            SELECT id_part, COALESCE(SUM(loss), 0) AS wtsh
             FROM part_prod
             WHERE id_part IN (SELECT id_part FROM pack_dr)
             GROUP BY id_part
@@ -256,9 +257,9 @@ function buildAllQuery() {
                    e.marka,
                    CAST(p2.diam AS varchar(3)) AS diam,
                    dr.drsh,
-                   wt.wtsh
+                   COALESCE(wt.wtsh, 0) AS wtsh
             FROM pack_dr dr
-            INNER JOIN pack_wt  wt  ON wt.id_part = dr.id_part
+            LEFT JOIN pack_wt wt    ON wt.id_part = dr.id_part
             INNER JOIN parti p2     ON p2.id = dr.id_part
             INNER JOIN elrtr e      ON e.id  = p2.id_el
         ),
@@ -384,8 +385,8 @@ module.exports = function (app) {
                 inner join elrtr_vars ev on ev.id = p.id_var
                 order by p.n_s
             `;
-            const header = ["id","Партия","Дата","Марка","Диам.","Вариант",
-                            "Упаков.","В брак","Потери прес.","Отх. мусор","Шихта брак"];
+            const header = ["id", "Партия", "Дата", "Марка", "Диам.", "Вариант",
+                "Упаков.", "В брак", "Потери прес.", "Отх. мусор", "Шихта брак"];
             const param = { id: { "width": -1 } };
             const data = await autorest.getRoData(
                 "Упаковка партий", query,
@@ -393,7 +394,7 @@ module.exports = function (app) {
             res.json(data);
         } catch (error) {
             console.error('[GET report/pack]', error);
-            res.status(error.status || 500).json({ error: error.message });
+            res.status(500).type('text/plain').send(error.message);
         }
     });
 
@@ -423,7 +424,7 @@ module.exports = function (app) {
             res.json(result);
         } catch (error) {
             console.error('[report/all]', error);
-            res.status(error.status || 500).json({ error: error.message });
+            res.status(500).type('text/plain').send(error.message);
         }
     });
 };
