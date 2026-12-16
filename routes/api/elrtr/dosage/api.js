@@ -44,23 +44,6 @@ module.exports = function (app) {
         return n;
     };
 
-    const pad2 = (n) => String(n).padStart(2, '0');
-    const fmtDate = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
-    const fmtTime = (d) => `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
-
-    const parseDtm = (req) => {
-        const date = new Date();
-        if (req.query.dtm) {
-            const parsed = new Date(req.query.dtm);
-            if (isNaN(parsed.getTime())) {
-                const e = new Error("Неверный формат query-параметра dtm");
-                e.status = 400; throw e;
-            }
-            date.setTime(parsed.getTime());
-        }
-        return date;
-    };
-
     // Статусы дозировки. Порядок намеренно не по возрастанию id —
     // 1 (Отдозирована) финальный, поэтому ниже он последним по смыслу.
     const DOSAGE_STATUS = {
@@ -79,109 +62,45 @@ module.exports = function (app) {
     };
 
     // ==========================================
-    // GET: Рецепты и дозирование
+    // GET: Рецепты для дозирования
     // ==========================================
 
+    app.get("/elrtr/dosage/work", async (req, res) => {
+        try {
+            const data = await db.any(
+                `select d.id as id, rn.nam as nam, to_char(d.dat + d.tm, 'DD.MM.YY HH24:MI') as dtm, d.kvo_tot as kvo
+                from dosage d 
+                inner join rcp_nam rn on rn.id = d.id_rcp 
+                where d."result" = 2
+                order by rn.nam, d.dat, d.tm `,[]
+            );
+            sendXml(res, data);
+        } catch (error) {
+            sendError(res, error);
+        }
+    });
 
-    /*app.get("/elrtr/dosage/recipes/:id", async (req, res) => {
+    app.get("/elrtr/dosage/work/:id", async (req, res) => {
         try {
             const id = toInt(req.params.id, 'id');
             const data = await db.any(
-                `select rc.id_matr as id_matr,
-                        'Компонент '||floor(random()*(1000-1)+1) as nam,
-                        m.nam as fnam,
-                        rc.kvo as kvo
-                 from rcp_cont rc
-                 inner join matr m on rc.id_matr = m.id
-                 where rc.id_rcp = $1 and rc.hidden = 0 and m.cod <> 'g'
-                 order by fnam`,
+                `select 'Компонент '||floor(random()*(1000-1)+1) as num,
+                    coalesce(cp.n_s, (CASE WHEN ds.parti LIKE '%/%' THEN lpad(split_part(ds.parti, '/', 1), 3, '0') || '/' || split_part(ds.parti, '/', 2) ELSE ds.parti END)) as parti,
+                    ds.kvo_comp as kvo, b.is_tiny as tiny, b.nomer as nbunk, ds.id_bunk as id_bunk, m.nam as nam, ds.id_comp as id_matr
+                    from dosage_spnd ds 
+                    left join comp_parti cp on cp.id = ds.id_part 
+                    inner join bunk b on b.id=ds.id_bunk 
+                    inner join matr m on m.id=ds.id_comp 
+                    inner join dosage d on d.id=ds.id_dos 
+                    where ds.id_dos = $1 and d."result" = 2
+                    order by m.sort_order, b.is_tiny, CASE WHEN d.id_cex = 2 THEN b.nomer ELSE -b.nomer END, ds.kvo_comp, ds.id_comp`,
                 [id]
             );
             sendXml(res, data);
         } catch (error) {
             sendError(res, error);
         }
-    });*/
-
-    /*app.get("/elrtr/dosage/recipes/:cex/:id/:mas", async (req, res) => {
-        try {
-            const id_rcp = toInt(req.params.id, 'id');
-            const id_cex = toInt(req.params.cex, 'cex');
-            const mas    = toNum(req.params.mas, 'mas');
-            const date   = parseDtm(req);
-            const dtm    = fmtDate(date) + ' ' + fmtTime(date);
-
-            const data = await db.any(
-                `select num as num, parti as parti, kvo as kvo, tiny as tiny,
-                        nbunk as nbunk, id_bunk as id_bunk, nam as nam, id_matr as id_matr
-                 from calc_doz_new($1, $2, $3, $4)`,
-                [mas, dtm, id_rcp, id_cex]
-            );
-            sendXml(res, data);
-        } catch (error) {
-            sendError(res, error);
-        }
-    });*/
-
-    // ==========================================
-    // POST: Создание дозирования
-    // ==========================================
-
-    /*app.post("/elrtr/dosage/recipes/:cex/:id/:mas", xmlTextParser, async (req, res) => {
-        try {
-            const id_rcp = toInt(req.params.id, 'id');
-            const id_cex = toInt(req.params.cex, 'cex');
-            const mas    = toNum(req.params.mas, 'mas');
-            const date   = parseDtm(req);
-
-            const body  = xmlParser.parse(req.body || '')?.root || {};
-            const items = body.item || [];   // isArray гарантирует массив
-            if (items.length === 0) {
-                const e = new Error("Тело запроса не содержит ни одной позиции <item>");
-                e.status = 400; throw e;
-            }
-
-            // Валидируем и нормализуем ДО транзакции
-            const rows = items.map((it, i) => ({
-                id_matr: toInt(it.idmatr,  `item[${i}].idmatr`),
-                kvo:     toNum(it.kvo,     `item[${i}].kvo`),
-                id_bunk: toInt(it.idbunk,  `item[${i}].idbunk`),
-                parti:   (it.parti === undefined || it.parti === null) ? null : String(it.parti)
-            }));
-
-            const result = await db.tx(async (t) => {
-                if (autorest?.setSqlContext) await autorest.setSqlContext(t, req);
-
-                // 1. Заголовок дозирования
-                const dos = await t.one(
-                    `insert into dosage (id_rcp, dat, tm, kvo_tot, id_cex)
-                     values ($1, $2, $3, $4, $5)
-                     returning id`,
-                    [id_rcp, fmtDate(date), fmtTime(date), mas, id_cex]
-                );
-
-                // 2. Состав — параметризованно, без конкатенации
-                const params = [dos.id];
-                const valuesSql = rows.map((r, i) => {
-                    const b = i * 4 + 2;
-                    params.push(r.id_matr, r.kvo, r.id_bunk, r.parti);
-                    return `($1, $${b}, $${b + 1}, $${b + 2}, $${b + 3})`;
-                }).join(', ');
-
-                await t.none(
-                    `insert into dosage_spnd (id_dos, id_comp, kvo_comp, id_bunk, parti)
-                     values ${valuesSql}`,
-                    params
-                );
-
-                return dos;
-            });
-
-            sendXml(res, result);
-        } catch (error) {
-            sendError(res, error);
-        }
-    });*/
+    });
 
     // ==========================================
     // POST: Обновление факта и результата
